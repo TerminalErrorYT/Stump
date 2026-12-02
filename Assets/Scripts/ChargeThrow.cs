@@ -7,8 +7,8 @@ public class ChargeThrow : MonoBehaviour
 {
     [Header("UI References")]
     public Slider qteSlider;
-    public RectTransform targetZone;
-    public RectTransform handle;
+    // public RectTransform targetZone;
+    // public RectTransform handle;
 
     [Header("Settings")]
     public float speed = 1.5f;
@@ -22,8 +22,15 @@ public class ChargeThrow : MonoBehaviour
     private bool isActive = false;
     private float timer = 0f;
 
+    public EquipScript equipScript;
+
     public void StartQTE()
     {
+        if (qteSlider == null)
+        {
+            Debug.LogError("ChargeThrow: qteSlider is not assigned in the Inspector!", this);
+            return;
+        }
         timer = 0f;
         qteSlider.value = 0f;
         isActive = true;
@@ -34,17 +41,14 @@ public class ChargeThrow : MonoBehaviour
     {
         if (!isActive) return;
 
-        // 1. Move the slider value
         timer += Time.deltaTime * speed;
 
         if (pingPong)
         {
-            // Moves smoothly between 0 and 1 back and forth
             qteSlider.value = Mathf.PingPong(timer, 1f);
         }
         else
         {
-            // Moves from 0 to 1 once; fails if it reaches the end
             qteSlider.value = timer;
             if (qteSlider.value >= 1f)
             {
@@ -53,20 +57,20 @@ public class ChargeThrow : MonoBehaviour
             }
         }
 
-        // 2. Check for player input
-        if (Mouse.current.leftButton.wasReleasedThisFrame)
+        if (Mouse.current != null &&  Mouse.current.leftButton.wasReleasedThisFrame)
         {
-            CheckPower();
+            CheckPrecision();
         }
     }
 
-    void CheckPower()
+    void CheckPrecision()
     {
         isActive = false;
-
-        // Convert UI positions to check if the handle is inside the target zone
-        float handleX = qteSlider.value;
-        Debug.Log(handleX);
+        float precision = Mathf.Abs(qteSlider.value - .5f);
+        precision = precision * 2;
+        precision = Mathf.Abs(precision - 1);
+        Debug.Log(precision);
+        equipScript.LaunchHammer(precision);
     }
 
     void Fail()

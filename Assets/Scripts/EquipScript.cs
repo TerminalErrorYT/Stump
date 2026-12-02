@@ -30,6 +30,10 @@ public class EquipScript : MonoBehaviour
     public float strengthModifier = 0; //strength modifier will add a fraction of the original force ontop of the original throw to allow it to be thrown even higher
     private bool isInCatchZone = false;
     private bool isInPerfectZone = false;
+    private float downwardVelocity;
+    private bool catchTimer = false;
+    private float timer = 0f;
+    public ChargeThrow chargeThrow;
 
     void Start() // Start is called before the first frame update
     {
@@ -57,6 +61,28 @@ public class EquipScript : MonoBehaviour
     }
 
     void Update() { // Update is called once per frame
+        if (catchTimer)
+        {
+            timer += Time.deltaTime;
+            if (timer <= 2)
+            {
+                timer = 0;
+                catchTimer = false;
+            }
+            else if (timer <= 7)
+            {
+                downwardVelocity = downwardVelocity * (timer - 2);
+                // take timer, subtract 2, find how close timer was to 7 and get a percent of velocity based on that
+                timer = 0;
+                catchTimer = false;
+            }
+            else if (timer >= 10)
+            {
+                // end turn
+                timer = 0;
+                catchTimer = false;
+            }
+        }
         if (Keyboard.current.eKey.wasPressedThisFrame) {
             if (isEquipped) { // If we are holding it, press E to throw it
                 DropObject();
@@ -67,7 +93,7 @@ public class EquipScript : MonoBehaviour
 
 		if (isEquipped && readyToThrow) {
 	    	if(Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) {
-	  			Throw();
+	  			ReadyThrow();
 	    	}
     	} else if (!isEquipped) { //add a check for if the hammer has hit the ground
 	    	if(Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) {
@@ -176,12 +202,21 @@ public class EquipScript : MonoBehaviour
 		}
     }
 
-    private void Throw() { //player throws the hammer up in the air to be caught
-        ChargeThrow qte = new ChargeThrow();
-        qte.StartQTE();
-    	readyToThrow = false;
-    	isEquipped = false;
-    	float throwUpwardForce = 25f; //change this to change the height the hammer will be thrown
+    private void ReadyThrow() { //player throws the hammer up in the air to be caught
+        if (chargeThrow != null)
+        {
+            chargeThrow.StartQTE();
+        }
+        else
+        {
+            Debug.LogWarning("ChargeThrow reference is not assigned in the Inspector!");
+        }
+        readyToThrow = false;
+        isEquipped = false;
+    }
+
+    public void LaunchHammer(float precision) {
+    	float throwUpwardForce = 25f * precision; //change this to change the height the hammer will be thrown
 
     	if (itemFloatScript != null) {
       	    itemFloatScript.isHeld = false;
@@ -204,6 +239,10 @@ public class EquipScript : MonoBehaviour
     }
 
     private void Catch() { //player catches the item once it reaches their catch range
+        // first check the downward velocity of the hammer
+        Rigidbody hammerRb = Hammer.GetComponent<Rigidbody>();
+        downwardVelocity = Mathf.Max(0f, -hammerRb.linearVelocity.y);
+
         if (isInCatchZone) {
             isEquipped = true; // Update state
 
@@ -222,15 +261,24 @@ public class EquipScript : MonoBehaviour
             if (isInPerfectZone) {
                 //give 100% (and maybe a small bonus) for catching the hammer perfectly
                 Debug.Log("Perfect Catch!");
+                downwardVelocity = downwardVelocity * 1.5f;
             } else {
                 // calculate how far the hammer was from the perfect zone and give a percentage of the power for the swing
                 Debug.Log("Git Gud");
             }
+            Debug.Log(downwardVelocity);
 
-            // swingHammer(); the function allowing the user to swing the hammer after catching and NOT throw a second time
-
-            readyToThrow = true; //should only activate after swinging the hammer
+            swingHammer();
         }
+    }
+
+    private void swingHammer()
+    {
+        // wait 1.5 seconds before downward velocity begins going down
+        // give 3 seconds before all downward momentum is lost
+        // 7.5 seconds before turn is lost entirely
+        // the whole turn +throw should be about 15 seconds tops
+        readyToThrow = true;
     }
 
     private void MissedCatch() {
