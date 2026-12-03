@@ -61,28 +61,6 @@ public class EquipScript : MonoBehaviour
     }
 
     void Update() { // Update is called once per frame
-        if (catchTimer)
-        {
-            timer += Time.deltaTime;
-            if (timer <= 2)
-            {
-                timer = 0;
-                catchTimer = false;
-            }
-            else if (timer <= 7)
-            {
-                downwardVelocity = downwardVelocity * (timer - 2);
-                // take timer, subtract 2, find how close timer was to 7 and get a percent of velocity based on that
-                timer = 0;
-                catchTimer = false;
-            }
-            else if (timer >= 10)
-            {
-                // end turn
-                timer = 0;
-                catchTimer = false;
-            }
-        }
         if (Keyboard.current.eKey.wasPressedThisFrame) {
             if (isEquipped) { // If we are holding it, press E to throw it
                 DropObject();
@@ -274,10 +252,31 @@ public class EquipScript : MonoBehaviour
 
     private void swingHammer()
     {
-        // wait 1.5 seconds before downward velocity begins going down
-        // give 3 seconds before all downward momentum is lost
-        // 7.5 seconds before turn is lost entirely
-        // the whole turn +throw should be about 15 seconds tops
+        catchTimer = true;
+        while (catchTimer)
+        {
+            timer += Time.deltaTime;
+            if (timer <= 1.5)
+            {
+                return;
+            }
+            else if (timer <= 7.5)
+            {
+                downwardVelocity = downwardVelocity - (downwardVelocity * ((timer - 1.5f) / 6));
+            }
+            else if (timer >= 9)
+            {
+                // end turn
+                downwardVelocity = 0;
+            }
+            if (Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                catchTimer = false;
+                //calculate swing power
+                //swing the hammer by checking to see what part of the nail they are looking at
+            }
+        }
+        timer = 0;
         readyToThrow = true;
     }
 
